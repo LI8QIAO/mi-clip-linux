@@ -43,7 +43,7 @@ jobs:
           name="miclip-linux-x86_64"
           mkdir -p dist release-assets
           install -m755 target/release/miclip dist/miclip
-          cp README-LINUX.md README.md LICENSE NOTICE THIRD-PARTY-NOTICES.md dist/
+          cp README.md README-UPSTREAM.md LICENSE NOTICE THIRD-PARTY-NOTICES.md dist/
           tar -C dist -czf "release-assets/${name}.tar.gz" .
           (cd release-assets && sha256sum "${name}.tar.gz" > "${name}.tar.gz.sha256")
       - uses: actions/upload-artifact@v4
