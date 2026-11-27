@@ -1,0 +1,78 @@
+name: Release Linux binary
+
+on:
+  push:
+    tags: ['v[0-9]*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to release, for example v0.4.0
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-linux-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: linux-release
+      - name: Test
+        run: cargo test --locked --no-default-features --features linux --lib
+      - name: Build
+        run: cargo build --locked --release --no-default-features --features linux --bin miclip
+      - name: Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          name="miclip-linux-x86_64"
+          mkdir -p dist release-assets
+          install -m755 target/release/miclip dist/miclip
+          cp README-LINUX.md README.md LICENSE NOTICE THIRD-PARTY-NOTICES.md dist/
+          tar -C dist -czf "release-assets/${name}.tar.gz" .
+          (cd release-assets && sha256sum "${name}.tar.gz" > "${name}.tar.gz.sha256")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-release
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-release
+          path: release-assets
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$RELEASE_TAG"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --verify-tag --title "Mi Clip Linux $tag" --generate-notes
+          fi
+          gh release upload "$tag" release-assets/* --clobber

@@ -1,0 +1,28 @@
+Mi Clip / mi-clip-linux
+========================
+
+Upstream project:
+  Mi Clip
+  https://github.com/mnhkahn/mi-clip
+  Copyright (c) 2026 mnhkahn
+
+Linux port and modifications:
+  https://github.com/LI8QIAO/mi-clip-linux
+  Copyright (c) 2026 LI8QIAO
+
+Permission:
+  The upstream author explicitly granted permission to freely modify, publish,
+  and use the upstream project (private correspondence, 2026-11-27). The upstream
+  repository did not contain a LICENSE file at that time and the author said a
+  license would be added later.
+
+  This repository distributes the combined work, including the Linux port and
+  the reused upstream protocol implementation, under the MIT License in LICENSE.
+  If the upstream project later adopts a different license, this repository may
+  be updated to keep the combined distribution consistent; the upstream
+  permission and attribution will be retained.
+
+Trademarks and affiliation:
+  "Xiaomi", "MIUI", "HyperOS" and related marks belong to their respective
+  owners. This is an independent interoperability project. It is not affiliated
+  with, endorsed by, or supported by Xiaomi or by the upstream author.
