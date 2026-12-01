@@ -428,10 +428,17 @@ fn start_tray() -> Option<ksni::blocking::Handle<MiclipTray>> {
 }
 
 fn open_history_window(exe: &Path) {
-    let _ = Command::new(exe)
+    if let Ok(mut child) = Command::new(exe)
         .arg("pick")
         .stdin(Stdio::null())
-        .spawn();
+        .spawn()
+    {
+        // Reap the child; otherwise every tray click leaves a zombie because
+        // the long-running daemon never waits on it.
+        std::thread::spawn(move || {
+            let _ = child.wait();
+        });
+    }
 }
 
 fn show_status_window(exe: &Path) {
@@ -927,7 +934,7 @@ fn pick_zenity(entries: &[Entry]) -> Result<Option<String>> {
             .arg(entry.id.to_string())
             .arg(format_time(entry.timestamp))
             .arg(if entry.is_image() { "图片" } else { "文本" })
-            .arg(entry.preview(100));
+            .arg(zenity_cell(entry.preview(100)));
     }
     let output = match command.output() {
         Ok(output) => output,
@@ -945,6 +952,18 @@ fn pick_zenity(entries: &[Entry]) -> Result<Option<String>> {
         return Ok(None);
     }
     Ok(Some(first.to_owned()))
+}
+
+fn zenity_cell(value: String) -> String {
+    // zenity parses remaining arguments with GOption; a cell beginning with
+    // "-" can be mistaken for an option. A zero-width space keeps the visible
+    // text unchanged while preventing option parsing. Do not add a "--"
+    // separator: zenity treats it as the first data cell and shifts columns.
+    if value.starts_with('-') {
+        format!("\u{200B}{value}")
+    } else {
+        value
+    }
 }
 
 fn pick_terminal(entries: &[Entry]) -> Result<Option<String>> {
